@@ -8,15 +8,24 @@ import websocket
 from urllib.parse import urlparse, parse_qs
 
 def extract_room_id(input_str):
-    """从URL或字符串中提取淘宝直播间的roomId"""
+    """从URL或字符串中提取淘宝直播间的roomId或feedId"""
     input_str = input_str.strip()
 
     # 如果是纯数字，直接返回
     if re.match(r'^\d+$', input_str):
         return input_str
 
+    # 尝试从URL中提取liveId (tbzb.taobao.com使用liveId)
+    live_id_match = re.search(r'[?&]liveId=(\d+)', input_str)
+    if live_id_match:
+        return live_id_match.group(1)
+
+    # 尝试从URL中提取feedId (淘宝直播主要使用feedId)
+    feed_id_match = re.search(r'[?&]feedId=(\d+)', input_str)
+    if feed_id_match:
+        return feed_id_match.group(1)
+
     # 尝试从URL中提取roomId
-    # 匹配 ?roomId=xxx 或 &roomId=xxx
     room_id_match = re.search(r'[?&]roomId=(\d+)', input_str)
     if room_id_match:
         return room_id_match.group(1)
@@ -26,12 +35,61 @@ def extract_room_id(input_str):
     if room_id_match:
         return room_id_match.group(1)
 
+    # 匹配 /room/index.htm 后的数字
+    room_id_match = re.search(r'/room/index\.htm\?.*?(\d+)', input_str)
+    if room_id_match:
+        return room_id_match.group(1)
+
     # 匹配结尾的数字
     room_id_match = re.search(r'/(\d+)$', input_str)
     if room_id_match:
         return room_id_match.group(1)
 
+    # 如果是 tbzb.taobao.com/live?spm=xxx 这种推广链接，需要访问页面获取真实roomId
+    if 'tbzb.taobao.com/live' in input_str and 'spm=' in input_str:
+        return 'NEED_FETCH'  # 标记需要通过访问页面获取
+
     return None
+
+
+def fetch_room_id_from_url(url):
+    """通过访问URL获取真实的直播间ID"""
+    try:
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Referer': 'https://taobao.com/',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        }
+        resp = requests.get(url, headers=headers, timeout=15, allow_redirects=True)
+        final_url = resp.url
+
+        # 从最终URL中提取roomId或feedId
+        room_id = extract_room_id(final_url)
+        if room_id and room_id != 'NEED_FETCH':
+            return room_id
+
+        # 从页面内容中提取
+        content = resp.text
+
+        # 尝试从JavaScript中提取 roomId 或 feedId
+        patterns = [
+            r'["\']roomId["\']\s*:\s*["\']?(\d+)["\']?',
+            r'["\']feedId["\']\s*:\s*["\']?(\d+)["\']?',
+            r'roomId\s*=\s*["\']?(\d+)["\']?',
+            r'feedId\s*=\s*["\']?(\d+)["\']?',
+            r'"room_id"\s*:\s*(\d+)',
+            r'"feed_id"\s*:\s*(\d+)',
+        ]
+
+        for pattern in patterns:
+            match = re.search(pattern, content)
+            if match:
+                return match.group(1)
+
+        return None
+
+    except Exception as e:
+        return None
 
 
 class TaobaoLiveFetcher:
