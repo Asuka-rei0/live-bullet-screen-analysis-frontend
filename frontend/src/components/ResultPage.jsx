@@ -642,10 +642,11 @@ const ResultPage = () => {
           detectionDetails: { reasons: b.reasons },
         }))
       : realtimeBullets.filter(b => {
-          if (sender.sender.includes('*') && sender.uid) {
+          const senderName = sender.sender;
+          if (senderName && senderName.match(/\*$/)) {
             return b.uid === sender.uid;
           }
-          return b.sender === sender.sender;
+          return b.sender === senderName;
         });
     setSenderBullets(bullets);
     onSenderModalOpen();
@@ -1040,11 +1041,11 @@ const ResultPage = () => {
                                 </Flex>
                                 <HStack justify="space-between" mt={1}>
                                   <Text fontSize="xs" color="var(--clay-text-light)">
-                                    {bullet.sender && !bullet.sender.includes('*') 
+                                    {bullet.sender && !bullet.sender.match(/\*$/) 
                                       ? bullet.sender 
                                       : bullet.uid 
                                         ? `UID:${bullet.uid}` 
-                                        : '匿名'} · {new Date(bullet.timestamp).toLocaleTimeString('zh-CN')}
+                                        : (bullet.sender || '匿名')} · {new Date(bullet.timestamp).toLocaleTimeString('zh-CN')}
                                   </Text>
                                   {bullet.isSuspicious && bullet.detectionDetails?.score && (
                                     <Badge size="xs" colorScheme="red" variant="outline">
