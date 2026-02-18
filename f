@@ -1,0 +1,10 @@
+user.email=2783461902@qq.com
+user.name=Asuka-rei0
+core.repositoryformatversion=0
+core.filemode=true
+core.bare=false
+core.logallrefupdates=true
+remote.origin.url=https://github.com/Asuka-rei0/live-bullet-screen-analysis-frontend.git
+remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+branch.main.remote=origin
+branch.main.merge=refs/heads/main

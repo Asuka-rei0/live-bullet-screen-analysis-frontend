@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build / dist
+frontend/public/
+dist/
+*.local
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Optional
+*.tgz
+.cache
+
+# 抖音弹幕抓取：由 setup.sh 克隆/创建，不提交
+server/douyin/lib/
+server/douyin/venv/
+venv/
+node_modules/

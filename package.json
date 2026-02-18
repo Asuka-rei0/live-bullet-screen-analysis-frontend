@@ -1,0 +1,19 @@
+{
+  "name": "danmu-detective-api",
+  "version": "1.0.0",
+  "description": "弹幕侦探 - 后端 REST API 与 WebSocket 服务",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node server/seed.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "geoip-lite": "^1.4.10",
+    "mongoose": "^8.8.0",
+    "socket.io": "^4.8.0",
+    "uuid": "^11.0.3"
+  }
+}
