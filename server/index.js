@@ -20,6 +20,8 @@ const io = new Server(server, {
   transports: ['websocket', 'polling'],
 });
 
+global.io = io;
+
 app.use(cors());
 app.use(express.json());
 app.use(config.apiPrefix + '/analyze', analyzeRouter);

@@ -13,8 +13,13 @@
       return;
     }
 
+    const wsUrl = window.location.hostname + ':8765';
+    const wsUrlFinal = (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + wsUrl;
+    
+    console.log('[淘宝弹幕] 连接到: ' + wsUrlFinal);
+
     try {
-      ws = new WebSocket('ws://127.0.0.1:8765');
+      ws = new WebSocket(wsUrlFinal);
 
       ws.onopen = function() {
         console.log('[淘宝弹幕] WebSocket 已连接');
@@ -69,78 +74,6 @@
     const url = window.location.href;
     const match = url.match(/liveId=(\d+)/) || url.match(/roomId=(\d+)/) || url.match(/\/live\/(\d+)/);
     return match ? match[1] : null;
-  }
-
-  function hookWebSocket() {
-    const originalWebSocket = window.WebSocket;
-
-    window.WebSocket = function(url, protocols) {
-      console.log('[淘宝弹幕] WebSocket 创建:', url);
-
-      if (url.includes('taobao.com') || url.includes('alicdn.com') || url.includes('tbcdn.cn')) {
-        const wsInstance = protocols ?
-          new originalWebSocket(url, protocols) :
-          new originalWebSocket(url);
-
-        const originalSend = wsInstance.send.bind(wsInstance);
-        const originalOnMessage = wsInstance.onmessage;
-
-        wsInstance.send = function(data) {
-          try {
-            const msg = typeof data === 'string' ? JSON.parse(data) : data;
-            console.log('[淘宝弹幕] 发送消息:', msg);
-
-            if (msg.type === 'join' || msg.roomId) {
-              const roomId = msg.roomId || getRoomId();
-              sendMessage({
-                type: 'join',
-                roomId: roomId,
-                url: window.location.href
-              });
-            }
-          } catch (e) {}
-
-          return originalSend(data);
-        };
-
-        Object.defineProperty(wsInstance, 'onmessage', {
-          set: function(handler) {
-            wsInstance._onmessage = handler;
-          },
-          get: function() {
-            return wsInstance._onmessage;
-          }
-        });
-
-        const originalSetOnMessage = wsInstance.addEventListener;
-        wsInstance.addEventListener = function(type, listener, options) {
-          if (type === 'message') {
-            const wrappedListener = function(event) {
-              try {
-                const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-                handleWebSocketMessage(data);
-              } catch (e) {}
-
-              if (listener) listener(event);
-            };
-            return originalSetOnMessage.call(wsInstance, type, wrappedListener, options);
-          }
-          return originalSetOnMessage.call(wsInstance, type, listener, options);
-        };
-
-        return wsInstance;
-      }
-
-      return protocols ?
-        new originalWebSocket(url, protocols) :
-        new originalWebSocket(url);
-    };
-
-    window.WebSocket.prototype = originalWebSocket.prototype;
-    window.WebSocket.CONNECTING = originalWebSocket.CONNECTING;
-    window.WebSocket.OPEN = originalWebSocket.OPEN;
-    window.WebSocket.CLOSING = originalWebSocket.CLOSING;
-    window.WebSocket.CLOSED = originalWebSocket.CLOSED;
   }
 
   function handleWebSocketMessage(data) {
@@ -207,79 +140,62 @@
     }
   }
 
-  function injectScript() {
-    const script = document.createElement('script');
-    script.textContent = `
-      (function() {
-        console.log('[淘宝弹幕] 注入脚本已加载');
+  function hookWebSocket() {
+    const originalWebSocket = window.WebSocket;
 
-        window.__taobaoLiveBarrageOriginalWebSocket = window.WebSocket;
+    window.WebSocket = function(url, protocols) {
+      console.log('[淘宝弹幕] WebSocket 创建:', url);
 
-        window.WebSocket = function(url, protocols) {
-          console.log('[淘宝弹幕] WebSocket 被创建:', url);
+      let wsInstance;
+      if (protocols) {
+        wsInstance = new originalWebSocket(url, protocols);
+      } else {
+        wsInstance = new originalWebSocket(url);
+      }
 
-          var wsInstance;
-          if (protocols) {
-            wsInstance = new window.__taobaoLiveBarrageOriginalWebSocket(url, protocols);
-          } else {
-            wsInstance = new window.__taobaoLiveBarrageOriginalWebSocket(url);
-          }
+      wsInstance._originalSend = wsInstance.send.bind(wsInstance);
+      wsInstance.send = function(data) {
+        try {
+          const msg = typeof data === 'string' ? JSON.parse(data) : data;
+          console.log('[淘宝弹幕] 发送消息:', msg.type);
 
-          var messageHandlers = [];
-
-          wsInstance.addEventListener = function(type, handler, options) {
-            if (type === 'message') {
-              messageHandlers.push(handler);
-            }
-            return window.__taobaoLiveBarrageOriginalWebSocket.prototype.addEventListener.call(this, type, handler, options);
-          };
-
-          var originalOnMessage = Object.getOwnPropertyDescriptor(wsInstance, 'onmessage');
-          Object.defineProperty(wsInstance, 'onmessage', {
-            set: function(handler) {
-              messageHandlers.push(handler);
-              if (originalOnMessage) {
-                originalOnMessage.set.call(this, handler);
-              }
-            },
-            get: function() {
-              return originalOnMessage ? originalOnMessage.get.call(this) : null;
-            }
-          });
-
-          var originalSend = wsInstance.send.bind(wsInstance);
-          wsInstance.send = function(data) {
-            try {
-              var msg = typeof data === 'string' ? JSON.parse(data) : data;
-              console.log('[淘宝弹幕] 发送:', msg);
-            } catch(e) {}
-            return originalSend(data);
-          };
-
-          var observer = new MutationObserver(function(mutations) {
-            mutations.forEach(function(mutation) {
-              if (mutation.addedNodes) {
-                mutation.addedNodes.forEach(function(node) {
-                  if (node.nodeType === 1 && node.tagName === 'WEBSOCKET') {
-                    console.log('[淘宝弹幕] 发现 WebSocket 元素');
-                  }
-                });
-              }
+          if (msg.type === 'join' || msg.roomId) {
+            const roomId = msg.roomId || getRoomId();
+            sendMessage({
+              type: 'join',
+              roomId: roomId,
+              url: window.location.href
             });
-          });
+          }
+        } catch (e) {}
 
-          try {
-            observer.observe(document.body, { childList: true, subtree: true });
-          } catch(e) {}
+        return wsInstance._originalSend(data);
+      };
 
-          return wsInstance;
-        };
+      const originalAddEventListener = wsInstance.addEventListener;
+      wsInstance.addEventListener = function(type, listener, options) {
+        if (type === 'message') {
+          const wrappedListener = function(event) {
+            try {
+              const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+              handleWebSocketMessage(data);
+            } catch (e) {}
 
-        window.WebSocket.prototype = window.__taobaoLiveBarrageOriginalWebSocket.prototype;
-      })();
-    `;
-    (document.head || document.documentElement).appendChild(script);
-    script.remove();
+            if (listener) listener(event);
+          };
+          return originalAddEventListener.call(wsInstance, type, wrappedListener, options);
+        }
+        return originalAddEventListener.call(wsInstance, type, listener, options);
+      };
+
+      return wsInstance;
+    };
+
+    window.WebSocket.prototype = originalWebSocket.prototype;
+    window.WebSocket.CONNECTING = originalWebSocket.CONNECTING;
+    window.WebSocket.OPEN = originalWebSocket.OPEN;
+    window.WebSocket.CLOSING = originalWebSocket.CLOSING;
+    window.WebSocket.CLOSED = originalWebSocket.CLOSED;
   }
 
   function init() {
@@ -290,18 +206,6 @@
 
     connectWebSocket();
     hookWebSocket();
-    injectScript();
-
-    setTimeout(() => {
-      const iframes = document.querySelectorAll('iframe');
-      iframes.forEach(iframe => {
-        try {
-          if (iframe.contentWindow) {
-            console.log('[淘宝弹幕] 发现 iframe，尝试注入');
-          }
-        } catch(e) {}
-      });
-    }, 2000);
   }
 
   if (document.readyState === 'loading') {

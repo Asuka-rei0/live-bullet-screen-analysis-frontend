@@ -1,14 +1,30 @@
 import asyncio
 import json
 import websockets
+import requests
 
 connected_clients = set()
 seen_messages = set()
+
+SERVER_URL = "http://127.0.0.1:3000"
+
+async def send_to_backend(bullet_data):
+    """发送弹幕到 Node.js 后端"""
+    try:
+        requests.post(
+            f"{SERVER_URL}/api/bullets/realtime",
+            json=bullet_data,
+            timeout=5
+        )
+    except Exception as e:
+        pass
 
 async def handle_client(websocket):
     client_id = id(websocket)
     print(f"[服务器] 客户端 {client_id} 已连接")
     connected_clients.add(websocket)
+
+    room_id = None
 
     try:
         await websocket.send(json.dumps({
@@ -48,9 +64,12 @@ async def handle_client(websocket):
                         'sender': sender,
                         'content': content,
                         'uid': uid,
-                        'timestamp': timestamp
+                        'timestamp': timestamp,
+                        'roomId': room_id
                     }
                     print(json.dumps(bullet_data, ensure_ascii=False))
+
+                    asyncio.create_task(send_to_backend(bullet_data))
 
                 elif msg_type == 'like':
                     sender = data.get('sender', '点赞用户')
@@ -59,7 +78,8 @@ async def handle_client(websocket):
                         'sender': sender,
                         'content': '点赞',
                         'uid': data.get('uid', ''),
-                        'timestamp': data.get('timestamp', '')
+                        'timestamp': data.get('timestamp', ''),
+                        'roomId': room_id
                     }
                     print(json.dumps(bullet_data, ensure_ascii=False))
 
@@ -70,7 +90,8 @@ async def handle_client(websocket):
                         'sender': sender,
                         'content': data.get('content', ''),
                         'uid': data.get('uid', ''),
-                        'timestamp': data.get('timestamp', '')
+                        'timestamp': data.get('timestamp', ''),
+                        'roomId': room_id
                     }
                     print(json.dumps(bullet_data, ensure_ascii=False))
 
@@ -83,7 +104,7 @@ async def handle_client(websocket):
         connected_clients.remove(websocket)
 
 async def main():
-    host = '127.0.0.1'
+    host = '0.0.0.0'
     port = 8765
 
     print(f"[服务器] 启动 WebSocket 服务器 ws://{host}:{port}")
