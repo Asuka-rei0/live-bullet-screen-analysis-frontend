@@ -3,6 +3,8 @@ const Bullet = require('../models/Bullet');
 const analyzeService = require('../services/analyzeService');
 const douyinFetcher = require('../services/douyinFetcher');
 const bilibiliFetcher = require('../services/bilibiliFetcher');
+const kuaishouFetcher = require('../services/kuaishouFetcher');
+const taobaoFetcher = require('../services/taobaoFetcher');
 const suspiciousDetector = require('../services/suspiciousDetector');
 
 const subscriptionsByLiveId = new Map();
@@ -49,6 +51,10 @@ function startPlatformFetcher(platform, liveId, onBullet) {
       return douyinFetcher.startFetcher(liveId, onBullet);
     case 'bilibili':
       return bilibiliFetcher.startFetcher(liveId, onBullet);
+    case 'kuaishou':
+      return kuaishouFetcher.startFetcher(liveId, onBullet);
+    case 'taobao':
+      return taobaoFetcher.startFetcher(liveId, onBullet);
     default:
       console.warn(`[Socket] 不支持的平台: ${platform}`);
       return null;
@@ -62,7 +68,7 @@ function registerSocketHandlers(io) {
       const parsed = analyzeService.parseLiveUrl(liveUrl);
 
       if (!parsed) {
-        socket.emit('error', { message: '无效的直播间地址，支持：抖音、Bilibili' });
+        socket.emit('error', { message: '无效的直播间地址，支持：抖音、Bilibili、快手、淘宝' });
         return;
       }
 

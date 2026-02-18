@@ -31,6 +31,11 @@ const PLATFORM_PATTERNS = {
     name: 'Bilibili',
     patterns: [/live\.bilibili\.com/, /bilibili\.com\/live/],
     example: 'https://live.bilibili.com/房间号'
+  },
+  taobao: {
+    name: '淘宝直播',
+    patterns: [/taobao\.com\/live/, /taobaolive\.taobao\.com/],
+    example: 'https://taobao.com/live/房间号'
   }
 };
 
@@ -113,7 +118,7 @@ const InputPage = () => {
     if (!isValidLiveUrl(trimmed)) {
       toast({
         title: '无效的直播间地址',
-        description: '支持：抖音、Bilibili',
+        description: '支持：抖音、Bilibili、淘宝直播',
         status: 'warning',
         duration: 3000,
         isClosable: true,
@@ -223,7 +228,7 @@ const InputPage = () => {
                 </FormLabel>
                 <Input
                   className="clay-input"
-                  placeholder="请输入直播间URL，支持抖音、Bilibili"
+                  placeholder="请输入直播间URL，支持抖音、Bilibili、淘宝直播"
                   value={liveUrl}
                   onChange={handleUrlChange}
                   onKeyPress={handleKeyPress}
@@ -239,7 +244,7 @@ const InputPage = () => {
                     fontSize="sm"
                     color="var(--clay-text-light)"
                   >
-                    支持平台：抖音、Bilibili
+                    支持平台：抖音、Bilibili、淘宝直播
                   </FormHelperText>
                   {detectedPlatform && (
                     <Badge 
@@ -289,6 +294,9 @@ const InputPage = () => {
                     </Badge>
                     <Badge colorScheme="blue" variant="subtle" px={2} py={1}>
                       Bilibili live.bilibili.com
+                    </Badge>
+                    <Badge colorScheme="orange" variant="subtle" px={2} py={1}>
+                      淘宝直播 taobao.com/live
                     </Badge>
                   </HStack>
                   <Text fontSize="xs" color="var(--clay-text-light)" mt={2}>

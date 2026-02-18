@@ -29,6 +29,15 @@ const PLATFORM_CONFIG = {
       /bilibili\.com\/live\/(\d+)/,
     ],
   },
+  taobao: {
+    name: '淘宝直播',
+    embedUrlTemplate: (liveId) => `https://taobao.com/live/${liveId}`,
+    patterns: [
+      /taobao\.com\/live\/(\d+)/,
+      /taobaolive\.taobao\.com\/room\/index\.htm\?.*roomId=(\d+)/,
+      /taobaolive\.taobao\.com\/room\/index\.htm#\/(\d+)/,
+    ],
+  },
 };
 
 function detectPlatform(liveUrl) {
@@ -110,7 +119,7 @@ async function cleanupLiveData(liveId) {
 async function runAnalysis(liveUrl) {
   const parsed = parseLiveUrl(liveUrl);
   if (!parsed) {
-    const err = new Error('无效的直播间地址，支持的平台：抖音、Bilibili');
+    const err = new Error('无效的直播间地址，支持的平台：抖音、Bilibili、淘宝');
     err.statusCode = 400;
     throw err;
   }
