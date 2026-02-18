@@ -1,13 +1,45 @@
 import sys
 import json
 import time
+import re
 import threading
 import requests
 import websocket
+from urllib.parse import urlparse, parse_qs
+
+def extract_room_id(input_str):
+    """从URL或字符串中提取淘宝直播间的roomId"""
+    input_str = input_str.strip()
+
+    # 如果是纯数字，直接返回
+    if re.match(r'^\d+$', input_str):
+        return input_str
+
+    # 尝试从URL中提取roomId
+    # 匹配 ?roomId=xxx 或 &roomId=xxx
+    room_id_match = re.search(r'[?&]roomId=(\d+)', input_str)
+    if room_id_match:
+        return room_id_match.group(1)
+
+    # 匹配 /live/数字
+    room_id_match = re.search(r'/live/(\d+)', input_str)
+    if room_id_match:
+        return room_id_match.group(1)
+
+    # 匹配结尾的数字
+    room_id_match = re.search(r'/(\d+)$', input_str)
+    if room_id_match:
+        return room_id_match.group(1)
+
+    return None
+
 
 class TaobaoLiveFetcher:
     def __init__(self, room_id):
-        self.room_id = room_id
+        # 如果传入的是URL，先提取roomId
+        self.room_id = extract_room_id(room_id)
+        if not self.room_id:
+            self.room_id = room_id
         self.ws = None
         self.running = False
         self.seen_messages = set()
@@ -195,10 +227,17 @@ class TaobaoLiveFetcher:
 
 def main():
     if len(sys.argv) < 2:
-        print(json.dumps({'error': '请提供直播间ID'}), flush=True)
+        print(json.dumps({'error': '请提供直播间ID或URL'}), flush=True)
         sys.exit(1)
 
     room_id = sys.argv[1]
+
+    # 提取实际的 roomId
+    extracted = extract_room_id(room_id)
+    if extracted:
+        print(json.dumps({'info': f'从 {room_id[:50]}... 提取到 roomId: {extracted}'}), flush=True)
+    else:
+        print(json.dumps({'info': f'未能从URL提取roomId，使用原始输入: {room_id}'}), flush=True)
 
     fetcher = TaobaoLiveFetcher(room_id)
 
