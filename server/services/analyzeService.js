@@ -34,6 +34,10 @@ const PLATFORM_CONFIG = {
     embedUrlTemplate: (liveId) => `https://taobao.com/live/${liveId}`,
     patterns: [
       /taobao\.com\/live\/(\d+)/,
+      /tbzb\.taobao\.com\/live\?.*liveId=(\d+)/,
+      /tbzb\.taobao\.com\/live\?.*roomId=(\d+)/,
+      /tbzb\.taobao\.com\/live\/(\d+)/,
+      /taobaolive\.taobao\.com\/room\/index\.htm\?.*feedId=(\d+)/,
       /taobaolive\.taobao\.com\/room\/index\.htm\?.*roomId=(\d+)/,
       /taobaolive\.taobao\.com\/room\/index\.htm#\/(\d+)/,
     ],

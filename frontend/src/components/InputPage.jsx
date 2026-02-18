@@ -34,8 +34,8 @@ const PLATFORM_PATTERNS = {
   },
   taobao: {
     name: '淘宝直播',
-    patterns: [/taobao\.com\/live/, /taobaolive\.taobao\.com/],
-    example: 'https://taobao.com/live/房间号'
+    patterns: [/taobao\.com\/live/, /taobaolive\.taobao\.com/, /tbzb\.taobao\.com/],
+    example: 'https://tbzb.taobao.com/live?liveId=房间号'
   }
 };
 

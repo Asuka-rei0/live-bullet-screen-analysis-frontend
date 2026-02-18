@@ -15,7 +15,7 @@ echo "激活虚拟环境并安装依赖..."
 source "$VENV_DIR/bin/activate"
 pip install --upgrade pip
 
-pip install websocket-client requests
+pip install websocket-client requests websockets
 
 echo ""
 echo "安装完成！"
