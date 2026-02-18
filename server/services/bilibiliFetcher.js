@@ -81,7 +81,7 @@ function startFetcher(roomId, onBullet) {
         const data = JSON.parse(line);
         console.log(`[bilibili] 解析成功: ${JSON.stringify(data).slice(0, 200)}`);
         if (data.type === 'chat' && data.content !== undefined) {
-          console.log(`[bilibili] 调用 onBullet 回调: ${data.sender}: ${data.content.slice(0, 30)}`);
+          console.log(`[bilibili] 调用 onBullet 回调: ${data.sender} (uid: ${data.uid}): ${data.content.slice(0, 30)}`);
           onBullet(data);
         }
       } catch (e) {

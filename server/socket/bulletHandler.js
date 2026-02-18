@@ -89,6 +89,7 @@ function registerSocketHandlers(io) {
               await createAndBroadcastBullet(io, liveId, {
                 content: data.content,
                 sender: data.sender || '匿名',
+                uid: data.uid || null,
                 province: data.province || '',
                 city: data.city || '',
               });
@@ -127,6 +128,7 @@ function broadcastBullet(io, liveId, bulletDoc, detectionResult = null) {
     id: bulletDoc.bulletId,
     content: bulletDoc.content,
     sender: bulletDoc.sender,
+    uid: bulletDoc.uid,
     province: bulletDoc.province || '',
     city: bulletDoc.city || '',
     timestamp: bulletDoc.timestamp instanceof Date
@@ -141,8 +143,8 @@ function broadcastBullet(io, liveId, bulletDoc, detectionResult = null) {
   io.to(`live:${liveId}`).emit('bullet', payload);
 }
 
-async function createAndBroadcastBullet(io, liveId, { content, sender, province = '', city = '' }) {
-  console.log(`[Socket] 收到弹幕 from ${sender}: ${content.slice(0, 30)}...`);
+async function createAndBroadcastBullet(io, liveId, { content, sender, uid = null, province = '', city = '' }) {
+  console.log(`[Socket] 收到弹幕 from ${sender} (uid: ${uid}): ${content.slice(0, 30)}...`);
 
   const bulletData = { content, sender, timestamp: new Date() };
   const detectionResult = suspiciousDetector.detectSuspiciousBullet(liveId, bulletData);
@@ -154,6 +156,7 @@ async function createAndBroadcastBullet(io, liveId, { content, sender, province 
     liveId,
     content: String(content || '').slice(0, 500),
     sender: String(sender || '匿名').slice(0, 100),
+    uid: uid,
     province: String(province || '').slice(0, 50),
     city: String(city || '').slice(0, 50),
     timestamp: new Date(),
