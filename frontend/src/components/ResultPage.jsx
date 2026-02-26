@@ -830,9 +830,6 @@ const ResultPage = () => {
                                   case 'bilibili':
                                     liveUrl = `https://live.bilibili.com/${analysisData.liveId}`;
                                     break;
-                                  case 'taobao':
-                                    liveUrl = `https://tbzb.taobao.com/live?liveId=${analysisData.liveId}`;
-                                    break;
                                   case 'douyin':
                                   default:
                                     liveUrl = `https://live.douyin.com/${analysisData.liveId}`;
